@@ -28,6 +28,8 @@ const groundingNext = $('#grounding-next');
 const soundToggle = $('#sound-toggle');
 const soundLabel = $('#sound-label');
 const soundState = $('#sound-state');
+const soundPicker = $('#sound-picker');
+const soundChoices = document.querySelectorAll('[data-sound]');
 const ambientAudio = $('#ambient-audio');
 const brand = $('.brand');
 const languageButtons = document.querySelectorAll('[data-lang]');
@@ -53,7 +55,7 @@ const translations = {
     doneMessage: 'You can move on at your own pace.',
     affirmations: ['Just this breath.', 'Let your shoulders soften.', 'This moment can change.', 'There is no rush.'],
     groundingPrompts: ['Notice three things you can see.', 'Feel two surfaces touching you.', 'Listen for one sound nearby.'],
-    next: 'Next', finish: 'Finish', beachSounds: 'Beach sounds', soundOn: 'On', soundOff: 'Off', soundPaused: 'Paused', soundStopped: 'Stopped', soundError: 'Unavailable',
+    next: 'Next', finish: 'Finish', natureSounds: 'Nature sounds', soundBeach: 'Beach', soundWater: 'Stream', soundBirds: 'Birds', soundPickerLabel: 'Choose a sound', soundOn: 'On', soundOff: 'Off', soundPaused: 'Paused', soundStopped: 'Stopped', soundError: 'Unavailable',
   },
   es: {
     pageTitle: 'Una Pausa — Respira con Calma',
@@ -73,7 +75,7 @@ const translations = {
     doneMessage: 'Puedes seguir a tu propio ritmo.',
     affirmations: ['Solo esta respiración.', 'Relaja un poco los hombros.', 'Este momento puede cambiar.', 'No hay prisa.'],
     groundingPrompts: ['Observa tres cosas que puedas ver.', 'Siente dos superficies que te tocan.', 'Escucha un sonido cercano.'],
-    next: 'Siguiente', finish: 'Terminar', beachSounds: 'Sonidos del mar', soundOn: 'Activado', soundOff: 'Apagado', soundPaused: 'En pausa', soundStopped: 'Detenido', soundError: 'No disponible',
+    next: 'Siguiente', finish: 'Terminar', natureSounds: 'Sonidos naturales', soundBeach: 'Playa', soundWater: 'Arroyo', soundBirds: 'Aves', soundPickerLabel: 'Elige un sonido', soundOn: 'Activado', soundOff: 'Apagado', soundPaused: 'En pausa', soundStopped: 'Detenido', soundError: 'No disponible',
   },
   tr: {
     pageTitle: 'Biraz Dur — Sakin Bir Mola',
@@ -93,7 +95,7 @@ const translations = {
     doneMessage: 'Kendi hızında devam edebilirsin.',
     affirmations: ['Sadece bu nefes.', 'Omuzlarını biraz bırak.', 'Bu an değişebilir.', 'Acele yok.'],
     groundingPrompts: ['Görebildiğin üç şeyi fark et.', 'Sana değen iki yüzeyi hisset.', 'Yakınındaki bir sesi dinle.'],
-    next: 'Sonraki', finish: 'Bitir', beachSounds: 'Sahil sesi', soundOn: 'Açık', soundOff: 'Kapalı', soundPaused: 'Duraklatıldı', soundStopped: 'Durduruldu', soundError: 'Çalınamadı',
+    next: 'Sonraki', finish: 'Bitir', natureSounds: 'Doğa sesleri', soundBeach: 'Sahil', soundWater: 'Akarsu', soundBirds: 'Kuşlar', soundPickerLabel: 'Bir ses seç', soundOn: 'Açık', soundOff: 'Kapalı', soundPaused: 'Duraklatıldı', soundStopped: 'Durduruldu', soundError: 'Çalınamadı',
   },
 };
 
@@ -110,6 +112,12 @@ let soundEnabled = true;
 let soundError = false;
 let soundRequest = 0;
 let audioSuspended = false;
+let selectedSound = 'beach';
+const soundSources = {
+  beach: './assets/beach.mp3',
+  water: './assets/water.mp3',
+  breeze: './assets/breeze.mp3',
+};
 let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 let activeCard = 'breath';
 let pointerStart = null;
@@ -122,7 +130,9 @@ function setText(element, value) {
 function renderSound() {
   const t = translations[language];
   soundToggle.setAttribute('aria-pressed', String(soundEnabled));
-  setText(soundLabel, t.beachSounds);
+  soundPicker.setAttribute('aria-label', t.soundPickerLabel);
+  soundChoices.forEach((choice) => choice.setAttribute('aria-pressed', String(choice.dataset.sound === selectedSound)));
+  setText(soundLabel, t.natureSounds);
   const status = !soundEnabled ? t.soundOff : soundError ? t.soundError
     : audioSuspended ? (state === 'paused' ? t.soundPaused : t.soundStopped) : t.soundOn;
   setText(soundState, status);
@@ -254,7 +264,8 @@ function playAmbient(showError) {
   renderSound();
   const request = ++soundRequest;
   ambientAudio.play().then(() => {
-    if (request !== soundRequest || !soundEnabled || audioSuspended) ambientAudio.pause();
+    if (request !== soundRequest) return;
+    if (!soundEnabled || audioSuspended) ambientAudio.pause();
     else { soundError = false; renderSound(); }
   }).catch(() => {
     if (request === soundRequest && showError) { soundError = true; renderSound(); }
@@ -368,6 +379,18 @@ soundToggle.addEventListener('click', () => {
   else { soundRequest += 1; ambientAudio.pause(); }
   renderSound();
 });
+soundChoices.forEach((choice) => choice.addEventListener('click', () => {
+  const next = choice.dataset.sound;
+  if (next === selectedSound) return;
+  selectedSound = next;
+  soundRequest += 1;
+  ambientAudio.pause();
+  ambientAudio.src = soundSources[next];
+  ambientAudio.load();
+  soundError = false;
+  renderSound();
+  if (soundEnabled && !audioSuspended) playAmbient(true);
+}));
 
 setLanguage('en');
 playAmbient(false);

@@ -70,7 +70,12 @@
           <button class="quiet-button" type="button" id="breath-reset" data-i18n="reset" hidden>End</button>
         </div>
         <p class="breath-note" data-i18n="breathNote">Breathe gently. You can stop whenever you wish.</p>
-        <button class="sound-button" type="button" id="sound-toggle" aria-pressed="true"><span class="sound-icon" aria-hidden="true">♫</span><span id="sound-label">Beach sounds</span><span class="sound-state" id="sound-state">On</span></button>
+        <button class="sound-button" type="button" id="sound-toggle" aria-pressed="true"><span class="sound-icon" aria-hidden="true">♫</span><span id="sound-label">Nature sounds</span><span class="sound-state" id="sound-state">On</span></button>
+        <div class="sound-picker" id="sound-picker" role="group" aria-label="Choose a sound">
+          <button class="sound-choice" type="button" data-sound="beach" data-i18n="soundBeach" aria-pressed="true">Beach</button>
+          <button class="sound-choice" type="button" data-sound="water" data-i18n="soundWater" aria-pressed="false">Stream</button>
+          <button class="sound-choice" type="button" data-sound="breeze" data-i18n="soundBirds" aria-pressed="false">Birds</button>
+        </div>
         <audio id="ambient-audio" src="./assets/beach.mp3" preload="none" loop playsinline></audio>
       </section>
 

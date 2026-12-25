@@ -118,10 +118,19 @@ const soundSources = {
   water: './assets/water.mp3',
   breeze: './assets/breeze.mp3',
 };
+const soundEvents = {
+  beach: 'relax_sound_beach',
+  water: 'relax_sound_water',
+  breeze: 'relax_sound_birds',
+};
 let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 let activeCard = 'breath';
 let pointerStart = null;
 let touchStart = null;
+
+function trackRelaxEvent(name) {
+  if (typeof window.gtag === 'function') window.gtag('event', name);
+}
 
 function setText(element, value) {
   if (element.textContent !== value) element.textContent = value;
@@ -280,6 +289,7 @@ function tick(now) {
     state = 'done';
     frame = 0;
     stopAmbient();
+    trackRelaxEvent('relax_breath_complete');
   } else {
     frame = requestAnimationFrame(tick);
   }
@@ -287,6 +297,7 @@ function tick(now) {
 }
 
 function start() {
+  const resuming = state === 'paused';
   if (state === 'idle' || state === 'done') {
     elapsed = 0;
     groundingIndex = 0;
@@ -298,6 +309,7 @@ function start() {
   lastPhase = '';
   render();
   frame = requestAnimationFrame(tick);
+  trackRelaxEvent(resuming ? 'relax_breath_resume' : 'relax_breath_start');
 }
 
 function pause() {
@@ -307,7 +319,14 @@ function pause() {
   render();
 }
 
-toggle.addEventListener('click', () => state === 'running' ? pause() : start());
+toggle.addEventListener('click', () => {
+  if (state === 'running') {
+    pause();
+    trackRelaxEvent('relax_breath_pause');
+  } else {
+    start();
+  }
+});
 resetButton.addEventListener('click', () => {
   cancelAnimationFrame(frame);
   state = 'idle';
@@ -315,6 +334,7 @@ resetButton.addEventListener('click', () => {
   lastPhase = '';
   stopAmbient();
   render();
+  trackRelaxEvent('relax_breath_end');
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state === 'running') pause();
@@ -378,10 +398,11 @@ soundToggle.addEventListener('click', () => {
   if (soundEnabled && !audioSuspended) playAmbient(true);
   else { soundRequest += 1; ambientAudio.pause(); }
   renderSound();
+  trackRelaxEvent(soundEnabled ? 'relax_sound_on' : 'relax_sound_off');
 });
 soundChoices.forEach((choice) => choice.addEventListener('click', () => {
   const next = choice.dataset.sound;
-  if (next === selectedSound) return;
+  if (next === selectedSound || !soundSources[next]) return;
   selectedSound = next;
   soundRequest += 1;
   ambientAudio.pause();
@@ -390,6 +411,7 @@ soundChoices.forEach((choice) => choice.addEventListener('click', () => {
   soundError = false;
   renderSound();
   if (soundEnabled && !audioSuspended) playAmbient(true);
+  trackRelaxEvent(soundEvents[next]);
 }));
 
 setLanguage('en');
